@@ -25,7 +25,7 @@
 }
 
 .record {
-  --disc: min(56vw, 250px);
+
   position: relative;
   display: block;
   width: var(--disc);
@@ -99,7 +99,7 @@
   .vinyl { transition: none; }
 }
 .record-stack {
-  --disc: min(56vw, 250px);
+
   position: relative;
   width: 100%;
   height: calc(var(--disc) + 32px);
@@ -301,6 +301,67 @@ dialog,#login{box-sizing:border-box;width:min(90vw,370px);padding:24px;backgroun
 dialog::backdrop{background:#30251c66} label{display:block;margin:12px 0} input:not([type=range]){display:block;box-sizing:border-box;width:100%;padding:8px;margin-top:4px}
 #crop{width:min(100%,210px);border-radius:50%;touch-action:none}
 #notice{font-size:14px}.song-name{max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 唱片、唱片堆和中央播放键共用同一个尺寸 */
+body {
+  --screen: 100vh;
+  box-sizing: border-box;
+  min-height: var(--screen);
+  padding: clamp(12px, 3vmin, 36px);
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+}
+@supports (height: 100dvh) { body { --screen: 100dvh; } }
+body > form, .cabinet { margin: auto; flex: none; max-width:100%; }
+.cabinet {
+  --disc: min(56vw, calc(var(--screen) * .43), 480px);
+  width: min(100%, max(325px, calc(var(--disc) * 1.65)));
+  overflow-wrap: anywhere;
+}
+.cabinet h1 {
+  font-size: clamp(24px, 3.6vmin, 38px);
+  margin: 0 0 16px;
+}
+.record-stack {
+  width: calc(var(--disc) * 1.65);
+  height: calc(var(--disc) * 1.1);
+  margin: calc(var(--disc) * .16 + 14px) auto 0;
+}
+.song-name {font-size: clamp(12px, calc(var(--disc) * .056), 21px)}
+.playback-strip {max-width: none; gap:clamp(6px,2vw,14px)}
+#toggle-audio {flex:none}
+#elapsed, #duration {white-space:nowrap}
+.tools {margin-top:12px;gap:clamp(5px,1.5vw,10px)}
+.tools button {padding: 8px clamp(6px, 2vw, 14px); min-height:44px}
+p:empty {display:none}
+#player-status, #notice {margin:8px 0;line-height:1.5}
+dialog, #login {padding:clamp(16px,4vmin,28px); overflow-wrap:anywhere}
+dialog {max-height:calc(var(--screen) - 32px);overflow:auto}
+input, progress {max-width:100%}
+input:not([type=range]) {font-size:16px}
+#crop {height:auto}
+@media(max-width:380px) { .tools {font-size:14px} }
+@media(max-height:540px) {
+  #login h1 {margin:0;font-size:23px}
+  #login label {margin:8px 0}
+  #login {padding:14px}
+}
+@media(min-width:560px) and (max-height:590px) {
+  .cabinet:has(.record-stack:not([hidden])) {
+    --disc:min(29vw, calc(var(--screen) * .66), 350px);
+    width:min(100%,calc(var(--disc) * 1.65 + 400px));
+    display:grid;
+    grid-template-columns:calc(var(--disc) * 1.65) minmax(0,1fr);
+    align-items:center;
+    align-content:center;
+    column-gap:3vw;
+  }
+  .cabinet > * {grid-column:2;min-width:0}
+  .cabinet .record-stack {grid-column:1;grid-row:1 / span 5;margin-block:calc(var(--disc) * .16) 0}
+  .cabinet h1 {margin:0}
+  .tools {font-size:14px;gap:6px}
+  .tools button {padding:6px 9px}
+}
 </style>
 </head>
 <body>
