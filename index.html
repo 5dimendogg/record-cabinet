@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>唱片柜</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #f6f0e4;
+      color: #493327;
+      font-family: "Microsoft YaHei", sans-serif;
+    }
+  
+  .cabinet {
+  width: min(88vw, 420px);
+}
+
+.cabinet h1 {
+  margin: 0 0 40px;
+  font-size: 28px;
+}
+
+.record {
+  --disc: min(56vw, 250px);
+  position: relative;
+  display: block;
+  width: var(--disc);
+  height: var(--disc);
+  margin: 0 0 0 5%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transform: rotate(-4deg);
+}
+
+.vinyl {
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 20deg, transparent, #ffffff29 45deg,
+      transparent 85deg 190deg, #ffffff20 235deg, transparent 275deg),
+    repeating-radial-gradient(circle, #242220 0 1px, #363330 1px 2px,
+      #211f1e 2px 4px);
+  box-shadow: 2px 4px 8px #38261833;
+  transform: translateX(13%);
+  transition: transform 650ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.sleeve {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d5c7ad;
+  border-radius: 3px;
+  background: linear-gradient(120deg, #fffaf0, #eee3cd);
+  box-shadow: 0 8px 18px #51391924;
+}
+
+.song-name {
+  position: absolute;
+  top: 7%;
+  left: 8%;
+  font-size: 14px;
+  letter-spacing: .08em;
+}
+
+.window {
+  width: 41%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at center, #392e27 0 3%, transparent 4%),
+    radial-gradient(circle at 64% 34%, #ffdb96 0 11%, transparent 12%),
+    linear-gradient(165deg, transparent 55%, #86534b 56% 72%, #573e40 73%),
+    linear-gradient(#dba188, #f4cf99);
+  box-shadow: 0 0 0 5px #292624, 0 0 0 6px #d2c3a9;
+}
+
+.record[aria-pressed="true"] .vinyl {
+  transform: translateX(34%);
+}
+
+@media (hover: hover) {
+  .record:hover .vinyl {
+    transform: translateX(34%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vinyl { transition: none; }
+}
+.record-stack {
+  --disc: min(56vw, 250px);
+  position: relative;
+  width: 100%;
+  height: calc(var(--disc) + 32px);
+}
+
+.record-stack .record {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition: transform 800ms cubic-bezier(.37, 0, .25, 1);
+}
+
+.record[data-depth="0"] {
+  z-index: 3;
+  transform: rotate(-4deg);
+}
+
+.record[data-depth="1"] {
+  z-index: 2;
+  transform: translate(17%, -5%) rotate(2deg);
+}
+
+.record[data-depth="2"] {
+  z-index: 1;
+  transform: translate(34%, -8%) rotate(7deg);
+}
+
+.record[data-depth="1"] .vinyl,
+.record[data-depth="2"] .vinyl {
+  transform: translateX(18%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record-stack .record { transition: none; }
+}
+.record-stack {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.record-stack .record {
+  transition:
+    transform 800ms cubic-bezier(.37, 0, .25, 1),
+    translate 800ms cubic-bezier(.37, 0, .25, 1);
+}
+
+.record-stack .record.is-dragging {
+  transition: none;
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record-stack .record { transition: none; }
+}
+.playback-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 360px;
+  color: #715944;
+  font: 13px/1.4 "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.playback-strip[hidden] { display: none; }
+
+#toggle-audio {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid #cbbba3;
+  border-radius: 50%;
+  background: transparent;
+  color: #493327;
+  cursor: pointer;
+}
+
+#seek {
+  --played: 0%;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  cursor: pointer;
+  background: linear-gradient(to right,
+    #795a40 var(--played), #d8cab5 var(--played))
+    center / 100% 2px no-repeat;
+}
+
+#seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ab8050;
+}
+
+#seek::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: #ab8050;
+}
+
+#play-selected {
+  border: 1px solid #cbbba3;
+  border-radius: 4px;
+  padding: 7px 12px;
+  background: transparent;
+  color: #493327;
+  font: inherit;
+  cursor: pointer;
+}
+
+#play-selected:disabled { opacity: .55; cursor: default; }
+#player-status { font-size: 14px; }
+.record-stack #play-selected {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--disc) / 2);
+  left: calc(5% + var(--disc) / 2);
+  transform: translate(-50%, -50%);
+
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(49 34 27 / 44%);
+  color: #fff8eb;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.record-stack #play-selected:hover,
+.record-stack #play-selected:focus-visible {
+  opacity: 1;
+}
+
+/* 手机上没有鼠标，留一个淡淡的图标，方便直接点。 */
+@media (hover: none) {
+  .record-stack #play-selected { opacity: .75; }
+}
+
+.record-stack #play-selected:disabled,
+.record-stack:has(.is-dragging) #play-selected {
+  visibility: hidden;
+}
+.record-stack #play-selected {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--disc) / 2);
+  left: calc(5% + var(--disc) / 2);
+  transform: translate(-50%, -50%);
+
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(49 34 27 / 44%);
+  color: #fff8eb;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.record-stack #play-selected:hover,
+.record-stack #play-selected:focus-visible {
+  opacity: 1;
+}
+
+/* 手机上没有鼠标，留一个淡淡的图标，方便直接点。 */
+@media (hover: none) {
+  .record-stack #play-selected { opacity: .75; }
+}
+
+.record-stack #play-selected:disabled,
+.record-stack:has(.is-dragging) #play-selected {
+  visibility: hidden;
+}
+[hidden]{display:none!important}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tools button,dialog button,#login button{font:inherit;background:#faf5e9;border:1px solid #cbbba3;border-radius:6px;padding:7px 12px;color:#493327;cursor:pointer}
+dialog,#login{box-sizing:border-box;width:min(90vw,370px);padding:24px;background:#faf5e9;color:#493327;border:1px solid #cbbba3;border-radius:12px}
+dialog::backdrop{background:#30251c66} label{display:block;margin:12px 0} input:not([type=range]){display:block;box-sizing:border-box;width:100%;padding:8px;margin-top:4px}
+#crop{width:min(100%,210px);border-radius:50%;touch-action:none}
+#notice{font-size:14px}.song-name{max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+  <form id="login"><h1>唱片柜</h1><label>邮箱<input id="email" type="email" autocomplete="username" required></label><label>密码<input id="password" type="password" autocomplete="current-password" required></label><button>登录</button><p id="login-note" role="status"></p></form>
+<main class="cabinet" hidden>
+  <h1>唱片柜</h1>
+
+  <button class="record" type="button" aria-label="抽出唱片"
+          aria-pressed="false">
+    <span class="vinyl" aria-hidden="true"></span>
+    <span class="sleeve">
+      <span class="song-name">No.1</span>
+      <span class="window" aria-hidden="true"></span>
+    </span>
+  </button>
+<button id="play-selected" type="button">▶ 播放 No.1</button>
+<p id="player-status" role="status"></p>
+<audio id="player" controls hidden></audio>
+<div class="playback-strip" id="playback-strip" hidden>
+  <button id="toggle-audio" type="button" aria-label="播放">▶</button>
+  <span id="elapsed">0:00</span>
+  <input id="seek" type="range" min="0" max="0" value="0"
+         step="0.1" aria-label="播放进度" disabled>
+  <span id="duration">0:00</span>
+</div>
+<div class="tools"><button id="add" aria-label="上传录音" hidden>＋</button><button id="cover">换封面</button><button id="reload">刷新唱片</button><button id="logout">退出</button></div><p id="notice" role="status"></p></main>
+<dialog><form id="editor"><h2></h2><label>选择文件<input id="file" type="file" required></label><label id="song-field">歌名<input id="song" maxlength="80"></label><canvas id="crop" width="512" height="512" hidden></canvas><label id="zoom-field" hidden>拖动照片调整位置 · 缩放<input id="zoom" type="range" min="1" max="4" step=".02" value="1"></label><progress hidden max="100"></progress><p id="edit-note" role="status"></p><button id="cancel" type="button">取消</button> <button id="save">保存</button></form></dialog>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="player.js"></script>
+<script src="cloud.js"></script>
+</body></html>
