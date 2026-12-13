@@ -64,12 +64,144 @@
       notice.textContent=records.length?"":"唱片柜还是空的。";
     }catch(error){ if(seq===requestNumber)notice.textContent="同步失败："+error.message; }
   }
+  function setupSongRequests() {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "dialog");
+    $(".tools").insertBefore(button, $("#logout"));
+
+    const paper = document.createElement("dialog");
+    paper.id = "song-requests";
+    paper.setAttribute("aria-labelledby", "requests-title");
+    paper.innerHTML = `
+      <h2 id="requests-title">点歌小纸条</h2>
+      <form id="request-form" hidden>
+        <label>想听哪首歌？<input name="title" required maxlength="100"></label>
+        <label>留句话（选填）<textarea name="message" rows="2" maxlength="400"></textarea></label>
+        <button type="submit">递给你</button>
+      </form>
+      <p role="status" id="request-feedback"></p>
+      <h3>收到的小纸条</h3>
+      <ul id="requests-list"></ul>
+      <p role="status" id="requests-status"></p>
+      <button type="button" id="requests-more" hidden>看更早的小纸条</button>
+      <button type="button" id="requests-refresh">刷新</button>
+      <button type="button" id="requests-close">合上</button>`;
+    document.body.append(paper);
+    const style = document.createElement("style");
+    style.textContent = `
+      #song-requests { width:min(92vw, 420px); max-height:85vh; max-height:85dvh; overflow:auto; }
+      #song-requests h2 { margin:0 0 1em; }
+      #song-requests h3 { font-size:1em; margin:1.4em 0 .6em; }
+      #song-requests input, #song-requests textarea {
+        width:100%; box-sizing:border-box; font:inherit; font-size:16px; color:inherit;
+        padding:9px; margin-top:5px; background:#fffaf0; border:1px solid #cbbba3; border-radius:5px;
+      }
+      #song-requests textarea { display:block; resize:vertical; }
+      #requests-list { padding:0; list-style:none; }
+      #requests-list li { padding:12px; margin:.6em 0; border-left:2px solid #ae855a;
+        background:#f4ead8; overflow-wrap:anywhere; }
+      #requests-list p { white-space:pre-wrap; margin:.5em 0; }
+      #requests-list time { display:block; margin-top:.4em; font-size:.8em; color:#735f4d; }`;
+    document.head.append(style);
+
+    const form = paper.querySelector("form");
+    const feedback = $("#request-feedback");
+    const status = $("#requests-status");
+    const list = $("#requests-list");
+    const more = $("#requests-more");
+    const table = () => client.from("cabinet_song_requests");
+    let requestVersion = 0, page = 0, submitting = false, draft;
+    const pageSize = 20;
+
+    async function readNotes(nextPage = 0) {
+      const version = ++requestVersion;
+      more.disabled = true;
+      status.textContent = "正在打开小纸条…";
+      const start = nextPage * pageSize;
+      try {
+        const rows = unwrap(await table().select("id,title,message,created_at")
+          .order("created_at", {ascending:false}).order("id", {ascending:false}).range(start, start + pageSize));
+        if (version !== requestVersion) return;
+        if (!nextPage) list.replaceChildren();
+        const seen = new Set(Array.from(list.children, item => item.dataset.id));
+        for (const row of rows.slice(0, pageSize)) {
+          if (seen.has(row.id)) continue;
+          const item = document.createElement("li");
+          const title = document.createElement("strong");
+          const date = document.createElement("time");
+          item.dataset.id = row.id;
+          title.textContent = row.title;
+          item.append(title);
+          if (row.message) {
+            const message = document.createElement("p");
+            message.textContent = row.message;
+            item.append(message);
+          }
+          date.dateTime = row.created_at;
+          date.textContent = new Date(row.created_at).toLocaleDateString("zh-CN");
+          item.append(date);
+          list.append(item);
+        }
+        page = nextPage;
+        more.hidden = rows.length <= pageSize;
+        status.textContent = list.children.length ? "" : "还没有小纸条。";
+      } catch (error) {
+        if (version === requestVersion) status.textContent = "小纸条暂时没能加载，可以点刷新。";
+      } finally {
+        if (version === requestVersion) more.disabled = false;
+      }
+    }
+
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (submitting || role !== "listener") return;
+      const title = form.elements.title.value.trim();
+      const message = form.elements.message.value.trim();
+      if (!title) { form.elements.title.focus(); return; }
+      if (!draft || draft.title !== title || draft.message !== message)
+        draft = {id:crypto.randomUUID(), title, message};
+      submitting = true;
+      for (const field of form.elements) field.disabled = true;
+      feedback.textContent = "正在递小纸条…";
+      try {
+        const result = await table().insert(draft);
+        if (result.error && result.error.code !== "23505") throw result.error;
+        draft = null;
+        form.reset();
+        feedback.textContent = "小纸条递到啦。";
+        await readNotes();
+      } catch (error) {
+        feedback.textContent = "暂时没能确认送达，文字已保留，可以再试一次。";
+      } finally {
+        submitting = false;
+        for (const field of form.elements) field.disabled = false;
+      }
+    };
+    more.onclick = () => readNotes(page + 1);
+    $("#requests-refresh").onclick = () => readNotes();
+    $("#requests-close").onclick = () => paper.close();
+    button.onclick = () => {
+      if (!submitting) feedback.textContent = "";
+      paper.showModal();
+      readNotes();
+    };
+    return function showFor(memberRole) {
+      const listener = memberRole === "listener";
+      button.textContent = listener ? "给我录这首" : "点歌小纸条";
+      form.hidden = !listener;
+      paper.querySelector("h3").textContent = listener ? "我点过的歌" : "她想听的歌";
+    };
+  }
+  const showRequestsFor = setupSongRequests();
+
   async function enter(user) {
     const token=++generation;
     const row=unwrap(await client.from("cabinet_members").select("role").eq("id",user.id).maybeSingle());
     if(!row)throw Error("这个账号还没有唱片柜权限。");
     if(token!==generation)return;
     activeUser=user.id; role=row.role;
+    showRequestsFor(role);
     login.hidden=true; main.hidden=false; $("#add").hidden=role!=="owner";
     await refresh();
   }
